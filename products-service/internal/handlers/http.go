@@ -83,7 +83,7 @@ func (h *BaseHTTPHandler) SetupRoutes(r *mux.Router) {
 	r.HandleFunc("/health", h.HealthCheck).Methods("GET")
 
 	// Product endpoints
-	
+
 	r.HandleFunc("/products/search", h.SearchProducts).Methods("GET")
 	r.HandleFunc("/products/bulk-update", h.BulkUpdateProducts).Methods("POST")
 
@@ -92,7 +92,6 @@ func (h *BaseHTTPHandler) SetupRoutes(r *mux.Router) {
 	r.HandleFunc("/products", h.CreateProduct).Methods("POST")
 	r.HandleFunc("/products/{id}", h.UpdateProduct).Methods("PUT")
 	r.HandleFunc("/products/{id}", h.DeleteProduct).Methods("DELETE")
-
 
 	// 404 Handler
 	r.NotFoundHandler = http.HandlerFunc(h.NotFound)
@@ -423,10 +422,11 @@ func (h *BaseHTTPHandler) getPaginationParams(r *http.Request, fields []string) 
 }
 
 func (h *BaseHTTPHandler) getProductFilterParams(r *http.Request) (*models.ProductFilter, error) {
-	query := r.URL.Query().Get("query")
-	filter := models.ProductFilter{
-		Query: &query,
+	filter := models.ProductFilter{}
+	if query := r.URL.Query().Get("query"); query != "" {
+		filter.Query = &query
 	}
+
 	if minPriceStr := r.URL.Query().Get("min_price"); minPriceStr != "" {
 		minPrice, err := strconv.ParseFloat(minPriceStr, 64)
 		if err != nil {

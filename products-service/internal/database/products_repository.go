@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"net/http"
 	"qcommerce-products-service/internal/logger"
 	"qcommerce-products-service/internal/models"
 	"qcommerce-products-service/internal/utils"
@@ -139,7 +140,7 @@ func (r *ProductsPostgresRepository) GetProductById(ctx context.Context, product
 	err := row.Scan(&product.ID, &product.Name, &product.Description, &product.Price, &product.Category, &product.CreatedAt, &product.UpdatedAt)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return nil, utils.NewDomainError(utils.ResourceNotFoundError, "Product not found", err)
+			return nil, utils.NewDomainErrorWithStatus(utils.ResourceNotFoundError, "Product not found", err, http.StatusNotFound)
 		}
 		r.logger.Error("Failed to get product", "error", err, "productId", productId)
 		return nil, utils.NewDomainError(utils.UnableToFetchError, "Failed to fetch product", err)

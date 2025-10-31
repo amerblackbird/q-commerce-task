@@ -98,6 +98,50 @@ services:
         "up",
       ]
 
+
+  inventory-service:
+    build: ./inventory-service
+    container_name: inventory-service
+    ports:
+      - "8081:8081"
+    environment:
+      - SERVER_HOST=0.0.0.0
+      - SERVER_PORT=8081
+      - DB_HOST=postgres-inventory
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - DB_NAME=inventory_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - INVENTORY_SERVICE_URL=http://products-service:8081
+    depends_on:
+      inventory-service-migrate:
+        condition: service_completed_successfully
+      postgres-inventory:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  inventory-service-migrate:
+    container_name: inventory-service-migrate
+    image: migrate/migrate
+    depends_on:
+      postgres-inventory:
+        condition: service_healthy
+    restart: "no"
+    volumes:
+      - ./inventory-service/migrations:/migrations
+    command:
+      [
+        "-path",
+        "/migrations",
+        "-database",
+        "postgres://postgres:postgres@postgres-inventory:5432/inventory_db?sslmode=disable",
+        "up",
+      ]
+
+
 volumes:
   postgres_data:
   redis_data:

@@ -3,58 +3,67 @@ package utils
 import (
 	"errors"
 	"fmt"
+	"net/http"
 )
 
-type UserError string
+type DomainErrorType string
 
 const (
-	UserErrorDatabaseError      UserError = "database_error"
-	UserErrorUnauthorized       UserError = "unauthorized"
-	UserErrorInvalidInput       UserError = "invalid_input"
-	LoginNotFoundError          UserError = "login_not_found"
+	UserErrorDatabaseError DomainErrorType = "database_error"
+	UserErrorUnauthorized  DomainErrorType = "unauthorized"
+	UserErrorInvalidInput  DomainErrorType = "invalid_input"
+	LoginNotFoundError     DomainErrorType = "login_not_found"
 
 	// Http Status Codes
-	UserErrorBadRequest          UserError = "bad_request"
-	UserErrorNotFound            UserError = "not_found"
-	UserErrorInternalServerError UserError = "internal_server_error"
-	UserErrorMethodNotAllowed    UserError = "method_not_allowed"
-	UserErrorConflict            UserError = "conflict"
-	UserErrorTooManyRequests     UserError = "too_many_requests"
-	UserErrorServiceUnavailable  UserError = "service_unavailable"
-	InvalidBodyError             UserError = "invalid_body_error"
-	UserNotFoundError            UserError = "user_not_found_error"
-	UserNotActiveError           UserError = "user_not_active_error"
+	UserErrorBadRequest          DomainErrorType = "bad_request"
+	UserErrorNotFound            DomainErrorType = "not_found"
+	UserErrorInternalServerError DomainErrorType = "internal_server_error"
+	UserErrorMethodNotAllowed    DomainErrorType = "method_not_allowed"
+	UserErrorConflict            DomainErrorType = "conflict"
+	UserErrorTooManyRequests     DomainErrorType = "too_many_requests"
+	UserErrorServiceUnavailable  DomainErrorType = "service_unavailable"
+	InvalidBodyError             DomainErrorType = "invalid_body_error"
+	UserNotFoundError            DomainErrorType = "user_not_found_error"
+	UserNotActiveError           DomainErrorType = "user_not_active_error"
 
 	// Resource
-	ResourceNotFoundError UserError = "resource_not_found_error"
-	ResourceConflictError UserError = "resource_conflict_error"
-	InvalidResourceError  UserError = "invalid_resource_error"
-	UnableToProcessError  UserError = "unable_to_process_error"
-	UnableToUpdateError   UserError = "unable_to_update_error"
-	UnableToDeleteError   UserError = "unable_to_delete_error"
-	UnableToCreateError   UserError = "unable_to_create_error"
-	UnableToFetchError    UserError = "unable_to_fetch_error"
+	ResourceNotFoundError      DomainErrorType = "resource_not_found_error"
+	ResourceConflictError      DomainErrorType = "resource_conflict_error"
+	ResourceAlreadyExistsError DomainErrorType = "resource_already_exists_error"
+	InvalidResourceError       DomainErrorType = "invalid_resource_error"
+	UnableToProcessError       DomainErrorType = "unable_to_process_error"
+	UnableToUpdateError        DomainErrorType = "unable_to_update_error"
+	UnableToDeleteError        DomainErrorType = "unable_to_delete_error"
+	UnableToCreateError        DomainErrorType = "unable_to_create_error"
+	UnableToFetchError         DomainErrorType = "unable_to_fetch_error"
 
 	// Form validation
-	InvalidInputError      UserError = "invalid_input_error"
-	UnableToMarshalError   UserError = "unable_to_marshal_error"
-	UnableToUnmarshalError UserError = "unable_to_unmarshal_error"
+	InvalidInputError      DomainErrorType = "invalid_input_error"
+	UnableToMarshalError   DomainErrorType = "unable_to_marshal_error"
+	UnableToUnmarshalError DomainErrorType = "unable_to_unmarshal_error"
 
 	// Connection
-	DatabaseConnectionError UserError = "database_connection_error"
-	CacheConnectionError    UserError = "cache_connection_error"
-	ExternalServiceError    UserError = "external_service_error"
-	BucketConnectionError   UserError = "bucket_connection_error"
+	DatabaseConnectionError DomainErrorType = "database_connection_error"
+	CacheConnectionError    DomainErrorType = "cache_connection_error"
+	ExternalServiceError    DomainErrorType = "external_service_error"
+	BucketConnectionError   DomainErrorType = "bucket_connection_error"
 
 	// Params
-	MissingParameterError UserError = "missing_parameter_error"
-	BodyIsRequiredError   UserError = "body_is_required_error"
+	MissingParameterError DomainErrorType = "missing_parameter_error"
+	BodyIsRequiredError   DomainErrorType = "body_is_required_error"
+
+	// Servie
+	ServiceUnavailableError DomainErrorType = "service_unavailable_error"
+
+	// Timeout
+	TimeoutError DomainErrorType = "timeout_error"
 )
 
 type DomainError struct {
-	Code    UserError `json:"code"`
-	Message string    `json:"message"`
-	Err     error     `json:"-"`
+	Code       DomainErrorType `json:"code"`
+	Message    string          `json:"message"`
+	Err        error           `json:"-"`
+	StatusCode int             `json:"-"`
 }
 
 func (e *DomainError) Error() string {
@@ -64,21 +73,40 @@ func (e *DomainError) Error() string {
 	return fmt.Sprintf("%s: %s", e.Code, e.Message)
 }
 
-func (e *UserError) Error() string {
+func (e *DomainErrorType) Error() string {
 	return string(*e)
 }
 
-func NewDomainError(code UserError, message string, err error) *DomainError {
+func NewDomainError(code DomainErrorType, message string, err error) *DomainError {
 	if err == nil {
 		return &DomainError{
-			Code:    code,
-			Message: message,
-			Err:     errors.New(message),
+			Code:       code,
+			Message:    message,
+			Err:        errors.New(message),
+			StatusCode: http.StatusBadRequest,
 		}
 	}
 	return &DomainError{
-		Code:    code,
-		Message: message,
-		Err:     err,
+		Code:       code,
+		Message:    message,
+		Err:        err,
+		StatusCode: http.StatusBadRequest,
+	}
+}
+
+func NewDomainErrorWithStatus(code DomainErrorType, message string, err error, statusCode int) *DomainError {
+	if err == nil {
+		return &DomainError{
+			Code:       code,
+			Message:    message,
+			Err:        errors.New(message),
+			StatusCode: statusCode,
+		}
+	}
+	return &DomainError{
+		Code:       code,
+		Message:    message,
+		Err:        err,
+		StatusCode: statusCode,
 	}
 }

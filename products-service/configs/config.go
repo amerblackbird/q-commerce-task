@@ -6,6 +6,7 @@ import (
 	"strconv"
 )
 
+
 // Config holds the application configuration
 type Config struct {
 	Server   ServerConfig   `json:"server"`
@@ -61,7 +62,7 @@ func Load() (*Config, error) {
 			Port:     getEnvAsInt("DB_PORT", 5432),
 			User:     getEnv("DB_USER", "postgres"),
 			Password: getEnv("DB_PASSWORD", "password"),
-			DBName:   getEnv("DB_NAME", "auth_service_db"),
+			DBName:   getEnv("DB_NAME", "products_db"),
 			SSLMode:  getEnv("DB_SSL_MODE", "disable"),
 		},
 		Redis: RedisConfig{

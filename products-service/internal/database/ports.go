@@ -26,7 +26,11 @@ type ProductsRepository interface {
 	// BulkUpdateProducts updates multiple products at once
 	BulkUpdateProducts(ctx context.Context, req *models.BulkUpdateProductRequest) error
 
+	// GetDBClient returns the database client
 	GetDBClient() *sql.DB
+
+	// Close closes the database connection
+	Close() error
 }
 
 // ProductsService defines the interface for products management

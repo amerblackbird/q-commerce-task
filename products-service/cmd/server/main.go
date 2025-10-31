@@ -14,6 +14,7 @@ import (
 	"qcommerce-products-service/internal/cache"
 	database "qcommerce-products-service/internal/database"
 	httpHandler "qcommerce-products-service/internal/handlers"
+	"qcommerce-products-service/internal/middleware"
 
 	"qcommerce-products-service/internal/logger"
 
@@ -68,6 +69,8 @@ func main() {
 
 	// Setup routes
 	r := mux.NewRouter()
+	// Apply timeout middleware (5 seconds timeout)
+	r.Use(middleware.TimeoutMiddleware(5 * time.Second))
 
 	httpHandlerInstance.SetupRoutes(r)
 
@@ -92,6 +95,16 @@ func main() {
 	<-quit
 
 	appLogger.Info("Server shutting down...")
+
+	// Close prepare statements repository
+	if err := productsRepo.Close(); err != nil {
+		appLogger.Error("Failed to close database repository", "error", err)
+	} else {
+		appLogger.Info("Database repository closed")
+	}
+	if err := db.Close(); err != nil {
+		appLogger.Error("Failed to close database connection", "error", err)
+	}
 
 	// Create a deadline to wait for shutdown
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

@@ -27,3 +27,10 @@ func InitDB(cfg *config.DatabaseConfig) (*sql.DB, error) {
 
 	return db, nil
 }
+
+func CloseDB(db *sql.DB) error {
+	if err := db.Close(); err != nil {
+		return fmt.Errorf("failed to close database connection: %w", err)
+	}
+	return nil
+}

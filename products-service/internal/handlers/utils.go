@@ -31,7 +31,7 @@ func (h *BaseHTTPHandler) ResponseWithResouseNotFound(w http.ResponseWriter, res
 
 func (h *BaseHTTPHandler) ResponseWithCustomError(w http.ResponseWriter, status int, domainErr utils.DomainError) {
 	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
+	w.WriteHeader(domainErr.StatusCode)
 	json.NewEncoder(w).Encode(map[string]string{"error": domainErr.Message, "code": string(domainErr.Code)})
 }
 
@@ -49,14 +49,19 @@ func (h *BaseHTTPHandler) ResponseWithError(w http.ResponseWriter, err error) {
 			nil,
 		))
 	} else if domainErr, ok := err.(*utils.DomainError); ok {
-		h.ResponseWithCustomError(w, http.StatusBadRequest, *domainErr)
+		h.ResponseWithCustomError(w, domainErr.StatusCode, *domainErr)
 	} else if _, ok := err.(*validator.InvalidValidationError); ok {
 		h.ResponseWithCustomError(w, http.StatusBadRequest, *utils.NewDomainError(
 			utils.BodyIsRequiredError,
 			"Invalid request body",
 			nil,
 		))
-
+	} else if netErr, ok := err.(interface{ Timeout() bool }); ok && netErr.Timeout() {
+		h.ResponseWithCustomError(w, http.StatusRequestTimeout, *utils.NewDomainError(
+			utils.TimeoutError,
+			"request timeout",
+			nil,
+		))
 	} else {
 		h.ResponseWithErrorMessage(w, http.StatusBadRequest, err.Error())
 		return

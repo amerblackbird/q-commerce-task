@@ -1,0 +1,104 @@
+version: "3.8"
+
+services:
+  postgres-products:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: products_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  postgres-inventory:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: inventory_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  pgadmin:
+    image: dpage/pgadmin4
+    environment:
+      - PGADMIN_DEFAULT_EMAIL=admin@admin.com
+      - PGADMIN_DEFAULT_PASSWORD=admin
+    ports:
+      - "5050:80"
+    depends_on:
+      postgres-products:
+        condition: service_healthy
+      postgres-inventory:
+        condition: service_healthy
+
+  # Auth Service Redis
+  redis:
+    container_name: redis
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  products-service:
+    build: ./products-service
+    container_name: products-service
+    ports:
+      - "8080:8080"
+    environment:
+      - SERVER_HOST=0.0.0.0
+      - SERVER_PORT=8080
+      - DB_HOST=postgres-products
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - DB_NAME=products_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - INVENTORY_SERVICE_URL=http://inventory-service:8081
+    depends_on:
+      products-service-migrate:
+        condition: service_completed_successfully
+      postgres-products:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  products-service-migrate:
+    container_name: products-service-migrate
+    image: migrate/migrate
+    depends_on:
+      postgres-products:
+        condition: service_healthy
+    restart: "no"
+    volumes:
+      - ./products-service/migrations:/migrations
+    command:
+      [
+        "-path",
+        "/migrations",
+        "-database",
+        "postgres://postgres:postgres@postgres-products:5432/products_db?sslmode=disable",
+        "up",
+      ]
+
+volumes:
+  postgres_data:
+  redis_data:
+

@@ -16,16 +16,18 @@ type ProductsRepository interface {
 }
 
 type ProductsClient struct {
-	logger     logger.Logger
-	baseURL    string
-	httpClient *http.Client
+	logger         logger.Logger
+	baseURL        string
+	httpClient     *http.Client
 }
 
-func NewProductsClient(baseURL string, logger logger.Logger) ProductsRepository {
+func NewProductsClient(baseURL string,
+	requestTimeout int,
+	logger logger.Logger) ProductsRepository {
 	return &ProductsClient{
-		baseURL:    baseURL,
-		httpClient: &http.Client{},
-		logger:     logger,
+		baseURL:        baseURL,
+		httpClient:     &http.Client{},
+		logger:         logger,
 	}
 }
 

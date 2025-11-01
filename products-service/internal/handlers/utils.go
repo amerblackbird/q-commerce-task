@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"qcommerce-products-service/internal/utils"
+	"strings"
 
 	"github.com/go-playground/validator/v10"
 )
@@ -29,10 +30,12 @@ func (h *BaseHTTPHandler) ResponseWithResouseNotFound(w http.ResponseWriter, res
 	))
 }
 
+// Function to respond with a custom domain error
 func (h *BaseHTTPHandler) ResponseWithCustomError(w http.ResponseWriter, status int, domainErr utils.DomainError) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(domainErr.StatusCode)
-	json.NewEncoder(w).Encode(map[string]string{"error": domainErr.Message, "code": string(domainErr.Code)})
+	code := strings.ToUpper(string(domainErr.Code))
+	json.NewEncoder(w).Encode(map[string]string{"error": domainErr.Message, "code": code})
 }
 
 func (h *BaseHTTPHandler) ResponseWithValidationError(w http.ResponseWriter, status int, errors utils.ValidationErrors) {

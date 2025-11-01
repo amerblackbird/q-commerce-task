@@ -64,7 +64,9 @@ func main() {
 
 	// Initialize repositories and services
 	inventoriesRepo := database.NewInventoryPostgresRepository(db, appLogger)
-	productsRepo := clients.NewProductsClient(cfg.Service.ProductsServiceURL, appLogger)
+	productsRepo := clients.NewProductsClient(cfg.Service.ProductsServiceURL,
+		cfg.Service.RequestTimeout,
+		appLogger)
 
 	inventoriesService := database.NewInventoryPostgresService(inventoriesRepo, productsRepo, cacheService, appLogger)
 
@@ -75,7 +77,7 @@ func main() {
 	r := mux.NewRouter()
 
 	// Apply timeout middleware (5 seconds timeout)
-	r.Use(middleware.TimeoutMiddleware(5 * time.Second))
+	r.Use(middleware.TimeoutMiddleware(time.Duration(cfg.Service.RequestTimeout) * time.Millisecond))
 
 	httpHandlerInstance.SetupRoutes(r)
 

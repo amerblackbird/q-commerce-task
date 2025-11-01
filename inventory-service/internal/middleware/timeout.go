@@ -32,9 +32,9 @@ func TimeoutMiddleware(timeout time.Duration) func(http.Handler) http.Handler {
 			case <-ctx.Done():
 				// Request timed out
 				if ctx.Err() == context.DeadlineExceeded {
-					http.Error(w, `{"error": {"code": "request_timeout", "message": "Request timeout exceeded"}}`, http.StatusRequestTimeout)
+					http.Error(w, `{"error": {"code": "REQUEST_TIMEINE", "message": "Request timeout exceeded"}}`, http.StatusRequestTimeout)
 				} else {
-					http.Error(w, `{"error": {"code": "request_cancelled", "message": "Request was cancelled"}}`, http.StatusBadRequest)
+					http.Error(w, `{"error": {"code": "REQUEST_CANCELLED", "message": "Request was cancelled"}}`, http.StatusBadRequest)
 				}
 				return
 			}

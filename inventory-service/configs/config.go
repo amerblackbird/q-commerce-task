@@ -46,6 +46,7 @@ type CacheConfig struct {
 
 type ServiceConfig struct {
 	ProductsServiceURL string `json:"inventory_service_url"`
+	RequestTimeout     int    `json:"request_timeout"`
 }
 
 // Load loads configuration from environment variables
@@ -72,6 +73,7 @@ func Load() (*Config, error) {
 		},
 		Service: ServiceConfig{
 			ProductsServiceURL: getEnv("PRODUCTS_SERVICE_URL", "http://products-service:8080"),
+			RequestTimeout:     getEnvAsInt("REQUEST_TIMEOUT", 5000), // default 5000 ms
 		},
 		Cache: CacheConfig{
 			CacheTTL: getEnvAsInt("CACHE_TTL", 300), // default 5 minutes
